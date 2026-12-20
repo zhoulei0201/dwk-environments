@@ -54,8 +54,17 @@ jobs:
       - name: Set up Kustomize
         uses: imranismail/setup-kustomize@v3
       - name: Deploy
-        run: |-
+        run: |
+          set -eo pipefail
+
+          kubectl create namespace "$BRANCH" --dry-run=client -o yaml | kubectl apply -f -
+
+          kubectl config set-context --current --namespace="$BRANCH"
+
+          kustomize edit set namespace "$BRANCH"
           kustomize edit set image PROJECT/IMAGE="$IMAGE_TAG"
+
           kustomize build . | kubectl apply -f -
+
           kubectl rollout status deployment "$SERVICE"
           kubectl get services -o wide
